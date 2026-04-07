@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Top Up SalNew Sultan</title>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, get, update } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        // Konfigurasi Firebase (Sesuai dengan akun SalNew kamu)
+        const firebaseConfig = {
+            apiKey: "AIzaSyCbJjwhgy_zZAfmUKTWez1aH4wE2icA6dg",
+            authDomain: "salnew.firebaseapp.com",
+            databaseURL: "https://salnew-default-rtdb.firebaseio.com",
+            projectId: "salnew",
+            storageBucket: "salnew.firebasestorage.app",
+            messagingSenderId: "542817424491",
+            appId: "1:542817424491:web:d04abd155d47cb29c8cd2e"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        window.prosesTopUp = function() {
+            const targetPhone = document.getElementById('target-phone').value;
+            const amt = parseInt(document.getElementById('amt-topup').value);
+            const status = document.getElementById('status');
+
+            if (!targetPhone || !amt || amt <= 0) {
+                alert("Mohon isi nomor HP dan nominal dengan benar!");
+                return;
+            }
+
+            status.innerText = "Mengecek nomor...";
+            const targetRef = ref(db, 'users/' + targetPhone);
+
+            // Cek apakah nomor HP tersebut terdaftar di sistem SalNew
+            get(targetRef).then((snapshot) => {
+                if (snapshot.exists()) {
+                    const currentSaldo = snapshot.val().saldo || 0;
+                    
+                    // Tambahkan saldo ke database
+                    update(targetRef, {
+                        saldo: currentSaldo + amt
+                    }).then(() => {
+                        status.innerHTML = `<b style="color: #00ff88;">✅ BERHASIL!<br>Rp ${amt.toLocaleString()} dikirim ke ${targetPhone}</b>`;
+                        document.getElementById('amt-topup').value = "";
+                    });
+                } else {
+                    status.innerHTML = `<b style="color: #ff4757;">❌ GAGAL!<br>Nomor HP tidak terdaftar di SalNew.</b>`;
+                }
+            }).catch((error) => {
+                alert("Terjadi kesalahan: " + error.message);
+            });
+        };
+    </script>
+    <style>
+        body { background: #121212; color: white; font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .card { background: #1e1e1e; padding: 30px; border-radius: 24px; width: 90%; max-width: 400px; border: 1px solid #108ee9; text-align: center; box-shadow: 0 10px 30px rgba(16,142,233,0.3); }
+        h2 { color: #108ee9; margin-bottom: 20px; }
+        input { width: 100%; padding: 14px; margin: 10px 0; border: 1px solid #333; border-radius: 12px; background: #252525; color: white; outline: none; }
+        input:focus { border-color: #108ee9; }
+        .btn-topup { width: 100%; padding: 14px; background: #108ee9; color: white; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; font-size: 16px; transition: 0.3s; }
+        .btn-topup:active { transform: scale(0.95); }
+        #status { margin-top: 20px; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Pusat Top Up SalNew</h2>
+    <p style="font-size: 12px; color: #888; margin-bottom: 10px;">Masukkan data tujuan dengan benar</p>
+    
+    <input type="text" id="target-phone" placeholder="Nomor HP Tujuan (Contoh: 081212)">
+    <input type="number" id="amt-topup" placeholder="Nominal Saldo (Rp)">
+    
+    <button class="btn-topup" onclick="prosesTopUp()">KIRIM SALDO</button>
+    
+    <div id="status">Menunggu perintah...</div>
+</div>
+
+</body>
+</html>
